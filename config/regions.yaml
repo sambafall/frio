@@ -1,0 +1,16 @@
+# Point de référence météo par région (chef-lieu). Simplification assumée :
+# une moyenne pondérée par la population de plusieurs stations serait plus juste (roadmap).
+# Corse exclue (système électrique insulaire, comportement différent).
+regions:
+  - {code: "84", name: "Auvergne-Rhône-Alpes", lat: 45.76, lon: 4.84}
+  - {code: "27", name: "Bourgogne-Franche-Comté", lat: 47.32, lon: 5.04}
+  - {code: "53", name: "Bretagne", lat: 48.11, lon: -1.68}
+  - {code: "24", name: "Centre-Val de Loire", lat: 47.90, lon: 1.91}
+  - {code: "44", name: "Grand Est", lat: 48.57, lon: 7.75}
+  - {code: "32", name: "Hauts-de-France", lat: 50.63, lon: 3.06}
+  - {code: "11", name: "Île-de-France", lat: 48.86, lon: 2.35}
+  - {code: "28", name: "Normandie", lat: 49.44, lon: 1.10}
+  - {code: "75", name: "Nouvelle-Aquitaine", lat: 44.84, lon: -0.58}
+  - {code: "76", name: "Occitanie", lat: 43.60, lon: 1.44}
+  - {code: "52", name: "Pays de la Loire", lat: 47.22, lon: -1.55}
+  - {code: "93", name: "Provence-Alpes-Côte d'Azur", lat: 43.30, lon: 5.37}

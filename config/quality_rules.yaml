@@ -1,0 +1,26 @@
+# Règles qualité déclaratives. Ajouter une règle = ajouter un bloc, sans toucher au code.
+# severity: fail (défaut) | warn
+datasets:
+  silver_eco2mix:
+    rules:
+      - {type: schema, expected_columns: [code_insee_region, ts_utc, consommation, eolien, solaire]}
+      - {type: duplicates, keys: [code_insee_region, ts_utc]}
+      - {type: null_rate, columns: [consommation], max_rate: 0.02}
+      - {type: null_rate, columns: [eolien, solaire], max_rate: 0.10, severity: warn}
+      - {type: range, column: consommation, min: 0, max: 20000}
+      - type: time_continuity
+        timestamp: ts_utc
+        partition: [code_insee_region]
+        step_seconds: 1800
+        max_missing_ratio: 0.01
+  silver_temperature:
+    rules:
+      - {type: schema, expected_columns: [code_insee_region, ts_utc, temperature]}
+      - {type: duplicates, keys: [code_insee_region, ts_utc]}
+      - {type: null_rate, columns: [temperature], max_rate: 0.01}
+      - {type: range, column: temperature, min: -35, max: 45}
+      - type: time_continuity
+        timestamp: ts_utc
+        partition: [code_insee_region]
+        step_seconds: 3600
+        max_missing_ratio: 0.01
