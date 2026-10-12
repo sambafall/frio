@@ -39,9 +39,14 @@ gold/hourly ──> PostgreSQL ──> frio.thermosensibilite() (PL/pgSQL) ─�
   et non de vérité : vérifie la valeur exacte et l'année dans leur publication avant de la citer.
 
 ## Lancer
+`make install` crée un environnement Python 3.11 (`.venv`) avec [uv](https://docs.astral.sh/uv/) et installe les dépendances.
+Aucune activation n'est nécessaire : les cibles `make` utilisent directement `.venv/bin/python`. 
+
 
 ```bash
-make install
+
+make install                    
+make doctor                      # versions de Python, Java, PySpark
 make all START=2019 END=2024     # ingest -> bronze -> silver -> quality -> gold
 make app                         # Streamlit
 make test && make lint
