@@ -46,7 +46,8 @@ resources:
             environment_version: "4"
             dependencies: [dbt-databricks==1.13.1, dbt-core==1.12.7]
       parameters:
-        - {name: year, default: "2024"}
+        - {name: first_year, default: "2019"}
+        - {name: last_year, default: "2024"}
         - {name: batch_id, default: "2024"}
       tasks:
         - task_key: electricite
@@ -59,8 +60,10 @@ resources:
               - eco2mix
               - workspace
               - "{{job.parameters.batch_id}}"
-              - "{{job.parameters.year}}"
-              - "{{job.parameters.year}}"
+              - "{{job.parameters.first_year}}"
+              - "{{job.parameters.last_year}}"
+              - "--execution-id"
+              - "{{job.run_id}}"
         - task_key: meteo
           environment_key: python
           spark_python_task:
@@ -71,8 +74,10 @@ resources:
               - meteo
               - workspace
               - "{{job.parameters.batch_id}}"
-              - "{{job.parameters.year}}"
-              - "{{job.parameters.year}}"
+              - "{{job.parameters.first_year}}"
+              - "{{job.parameters.last_year}}"
+              - "--execution-id"
+              - "{{job.run_id}}"
         - task_key: dbt_build
           depends_on: [{task_key: electricite}, {task_key: meteo}]
           environment_key: dbt

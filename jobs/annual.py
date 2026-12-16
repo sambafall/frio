@@ -19,6 +19,7 @@ def main():
     parser.add_argument("run_id")
     parser.add_argument("first_year", type=int)
     parser.add_argument("last_year", type=int)
+    parser.add_argument("--execution-id", help="Identifiant Lakeflow distinct du lot de fichiers")
     args = parser.parse_args()
     if not 2010 <= args.first_year <= args.last_year < min(datetime.now(UTC).year, 2030):
         parser.error("Choisir des années UTC closes entre 2010 et 2029 (calendrier local jusqu'en 2030).")
@@ -33,7 +34,7 @@ def main():
         if args.step == "extract":
             extract(args.source, path, year)
         else:
-            load(spark, args.catalog, args.source, year, path, args.run_id)
+            load(spark, args.catalog, args.source, year, path, args.execution_id or args.run_id)
 
 
 if __name__ == "__main__":

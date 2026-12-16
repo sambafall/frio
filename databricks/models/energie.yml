@@ -1,0 +1,22 @@
+version: 2
+seeds:
+  - name: sdes_region
+    description: "SDES, électricité régionale. Somme des consommations publiées en MWh hors valeurs masquées."
+models:
+  - name: mart_mix_energetique
+    description: "Énergie observée par filière et année UTC. Pompage et échanges sont des flux signés distincts."
+  - name: mart_grid_stress_index
+    description: "Rang historique de la charge résiduelle par région sur les heures complètes. Indicateur exploratoire."
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: code_insee_region, data_type: string}
+      - {name: ts_hour, data_type: timestamp}
+      - {name: residuelle_mw, data_type: double}
+      - {name: ech_physiques_mw, data_type: double}
+      - {name: indice, data_type: double, description: "Percentile régional de 0 à 100."}
+  - name: mart_reconciliation_sdes
+    description: "Comparaison annuelle indicative des heures UTC complètes avec les livraisons régionales SDES."
+    columns:
+      - name: ecart_pct
+        description: "100 × (ODRÉ observé / SDES − 1), avec au maximum une heure manquante par an."

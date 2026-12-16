@@ -13,7 +13,8 @@ from pyspark.sql.types import StringType, StructField, StructType
 from frio.config import load_regions
 
 FIELDS = {
-    "eco2mix": ("code_insee_region", "libelle_region", "date_heure", "consommation", "eolien", "solaire"),
+    "eco2mix": ("code_insee_region", "libelle_region", "date_heure", "consommation", "eolien", "solaire",
+                "thermique", "nucleaire", "hydraulique", "bioenergies", "pompage", "ech_physiques"),
     "meteo": ("code_insee_region", "time", "temperature"),
 }
 
@@ -73,10 +74,15 @@ def load(spark: SparkSession, catalog: str, source: str, year: int, path: Path, 
     try:
         digest = fingerprint(path)
         # Comparer à l'état courant de la table, pas à l'historique des empreintes.
-        if spark.catalog.tableExists(table):
+        if spark.catalog.tableExists(table) and (
+            source != "eco2mix" or "_schema_version" in spark.table(table).columns
+        ):
+            expected = {"_sha256": digest}
+            if source == "eco2mix":
+                expected["_schema_version"] = 2
             previous = (spark.table(table).where(F.col("annee_source") == year)
-                        .select("_sha256").distinct().limit(2).collect())
-            if len(previous) == 1 and previous[0][0] == digest:
+                        .select(*expected).distinct().limit(2).collect())
+            if len(previous) == 1 and tuple(previous[0]) == tuple(expected.values()):
                 _log(spark, monitor, run_id, source, year, path, digest, "UNCHANGED", 0)
                 return
         df = read_snapshot(spark, source, path)
@@ -86,7 +92,9 @@ def load(spark: SparkSession, catalog: str, source: str, year: int, path: Path, 
                   .withColumn("_sha256", F.lit(digest))
                   .withColumn("_run_id", F.lit(run_id))
                   .withColumn("_ingested_at", F.current_timestamp()))
-        (bronze.write.format("delta").mode("overwrite")
+        if source == "eco2mix":
+            bronze = bronze.withColumn("_schema_version", F.lit(2))
+        (bronze.write.format("delta").mode("overwrite").option("mergeSchema", "true")
          .option("replaceWhere", f"annee_source = {year}").saveAsTable(table))
     except Exception as exc:
         # Les rejets restent dans le volume. Ne pas recopier le contenu des erreurs Spark en clair.

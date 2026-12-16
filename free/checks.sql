@@ -1,8 +1,13 @@
--- Chargements et éventuelles reprises du millésime de démonstration.
-SELECT source, annee, statut, lignes, motif, logged_at
+-- Un rejeu complet doit avoir six UNCHANGED par source, sans ligne chargée.
+SELECT run_id, source, statut, count(*) AS fichiers, sum(lignes) AS lignes
 FROM workspace.frio_monitoring.ingestion_logs
-WHERE annee = 2024
-ORDER BY logged_at DESC LIMIT 10;
+GROUP BY run_id, source, statut
+ORDER BY max(logged_at) DESC LIMIT 12;
+
+SELECT annee, count(*) AS regions, sum(heures_manquantes) AS heures_manquantes,
+       count(ecart_pct) AS comparaisons_sdes
+FROM workspace.frio_gold.mart_reconciliation_sdes
+GROUP BY annee ORDER BY annee;
 
 -- Résultat de la dernière invocation de tests dbt.
 WITH latest AS (

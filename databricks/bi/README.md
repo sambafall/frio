@@ -30,6 +30,32 @@ IF (
 )
 ```
 
+## Page Charge résiduelle
+
+Appeler `FrioGold(host, httpPath, catalog, "mart_grid_stress_index")`. Relier la table à `dim_region` par le code INSEE et filtrer une région. Tracer `residuelle_mw` et `ech_physiques_mw` par `ts_hour` avec l’indice en infobulle. Compter les heures au-dessus du 95e percentile avec la mesure suivante.
+
+```dax
+Heures de forte charge =
+CALCULATE (
+    COUNTROWS ( mart_grid_stress_index ),
+    KEEPFILTERS ( mart_grid_stress_index[indice] >= 95 )
+)
+```
+
+## Page Couverture et comparaison SDES
+
+Importer `mart_reconciliation_sdes` et `mart_mix_energetique` avec la même fonction. Relier chacune à `dim_region`. Utiliser une matrice région × année pour afficher les écarts et les heures manquantes. La mesure suivante masque les totaux qui mélangeraient plusieurs périmètres.
+
+```dax
+Écart observé =
+IF (
+    COUNTROWS ( mart_reconciliation_sdes ) = 1,
+    DIVIDE ( SELECTEDVALUE ( mart_reconciliation_sdes[ecart_pct] ), 100 )
+)
+```
+
+Formater en pourcentage. Garder les cellules vides en cas de référence incomplète. Dans un visuel séparé, afficher les six filières annuelles en MWh avec leurs heures de couverture. Consulter la [méthode](../energie.md) avant toute comparaison.
+
 ## Page Électricité
 
 Tracer par date la somme de consommation_observee_mwh de mart_consommation_regionale, puis eolien_observe_mwh et solaire_observe_mwh de mart_production_renouvelable. Afficher les heures couvertes à côté de chaque énergie. Les jours de changement d’heure comptent 23 ou 25 heures. Pour le détail horaire, afficher fct_consommation_horaire par région et ts_hour.

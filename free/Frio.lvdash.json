@@ -1,0 +1,190 @@
+{
+  "datasets": [
+    {
+      "name": "froid",
+      "displayName": "Sensibilité au froid en 2024 · MW par degré de baisse à 18 h les jours ouvrés",
+      "queryLines": [
+        "SELECT libelle_region AS region, round(-gradient_mw_par_degre,1) AS sensibilite FROM workspace.frio_gold.mart_thermosensibilite JOIN workspace.frio_gold.dim_region USING(code_insee_region) WHERE annee=2024 AND heure_locale=18 AND type_jour='ouvre' AND n_obs>=30"
+      ]
+    },
+    {
+      "name": "pointe",
+      "displayName": "Charge résiduelle · 95e percentile régional en MW, 2019–2024",
+      "queryLines": [
+        "SELECT libelle_region AS region, round(percentile(residuelle_mw,0.95),1) AS p95 FROM workspace.frio_gold.mart_grid_stress_index JOIN workspace.frio_gold.dim_region USING(code_insee_region) GROUP BY 1"
+      ]
+    },
+    {
+      "name": "ecart",
+      "displayName": "Écart ODRÉ observé / SDES en % · 2024, tolérance d’une heure manquante",
+      "queryLines": [
+        "SELECT libelle_region AS region, round(ecart_pct,2) AS ecart FROM workspace.frio_gold.mart_reconciliation_sdes JOIN workspace.frio_gold.dim_region USING(code_insee_region) WHERE annee=2024 AND ecart_pct IS NOT NULL"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "frio",
+      "displayName": "France continentale",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "froid_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "froid",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "sensibilite",
+                      "expression": "`sensibilite`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sensibilite",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Sensibilité au froid en 2024 · MW par degré de baisse à 18 h les jours ouvrés",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pointe_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pointe",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "p95",
+                      "expression": "`p95`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "p95",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Charge résiduelle · 95e percentile régional en MW, 2019–2024",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ecart_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ecart",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "ecart",
+                      "expression": "`ecart`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "ecart",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Écart ODRÉ observé / SDES en % · 2024, tolérance d’une heure manquante",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}

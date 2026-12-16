@@ -5,6 +5,8 @@ import pandas as pd
 import streamlit as st
 import yaml
 
+from frio.scenario import variation_mw
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 REGIONS = {r["code"]: r["name"] for r in yaml.safe_load(
@@ -15,7 +17,7 @@ st.title("Quand le froid frappe, quelles régions plient ?")
 st.caption("Gradient = MW de consommation supplémentaires par °C en moins, sous 15 °C. "
            "Méthode simplifiée : une station par région, régression par heure locale.")
 
-tab_grad, tab_qual = st.tabs(["Thermosensibilité", "Qualité des données"])
+tab_grad, tab_sim, tab_qual = st.tabs(["Thermosensibilité", "Simulateur", "Qualité des données"])
 
 with tab_grad:
     f = DATA / "export" / "thermosensibilite.parquet"
@@ -37,6 +39,35 @@ with tab_grad:
         c2.subheader("Évolution par année")
         c2.line_chart(agg.pivot(index="annee", columns="region", values="mw_par_degre_en_moins"))
         st.caption("Ordre de grandeur à comparer aux publications RTE (~2 400 MW/°C au niveau national).")
+
+with tab_sim:
+    if not f.exists():
+        st.info("Lance `make all` pour produire les données.")
+    else:
+        st.subheader("Quelle demande supplémentaire pendant une heure de froid ?")
+        valid = df[df.n_obs >= 30].dropna(subset=["gradient_mw_par_degre", "region"])
+        if valid.empty:
+            st.info("Aucune estimation avec au moins 30 observations.")
+        else:
+            left, right = st.columns(2)
+            for col, field, label in [
+                (left, "region", "Région"), (right, "annee", "Année de référence"),
+                (left, "type_jour", "Jour de référence"), (right, "heure_locale", "Heure de Paris"),
+            ]:
+                options = sorted(valid[field].unique(), reverse=field == "annee")
+                default = options.index(18) if field == "heure_locale" and 18 in options else 0
+                valid = valid[valid[field] == col.selectbox(label, options, index=default)]
+            row = valid.iloc[0]
+            start = left.slider("Température initiale (°C)", -5, 20, 8)
+            drop = right.slider("Baisse (°C)", 0, 10, 3)
+            change = st.slider("Variation supposée de la sensibilité au froid (%)", -50, 50, 0, 5)
+            delta = variation_mw(row.gradient_mw_par_degre, start, start - drop, change)
+            st.metric(f"Variation estimée de {start} à {start - drop} °C", f"{delta:+,.1f} MW")
+            st.caption(f"{row.n_obs} observations · R² = {row.r2:.2f} · "
+                       f"Pente historique de {row.gradient_mw_par_degre:.1f} MW/°C")
+            st.caption("Seule la baisse sous 15 °C intervient. Le curseur modifie la pente historique. "
+                       "La part de chauffage électrique reste inconnue. Les températures extrêmes "
+                       "peuvent dépasser la plage observée.")
 
 with tab_qual:
     f = DATA / "quality" / "report.json"

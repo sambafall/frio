@@ -68,8 +68,31 @@ def test_replacement_is_scoped_to_one_year():
           patch.object(bronze, "check_coverage", return_value=105408),
           patch.object(bronze, "F"), patch.object(bronze, "_log")):
         bronze.load(engine, "frio_test", "meteo", 2024, Path("input.csv"), "10")
-    writer.option.assert_called_once_with("replaceWhere", "annee_source = 2024")
+    writer.option.assert_any_call("replaceWhere", "annee_source = 2024")
     writer.saveAsTable.assert_called_once_with("frio_test.frio_bronze.meteo")
+
+
+def test_retry_after_delta_failure_then_replay(tmp_path):
+    engine, df = Mock(), Mock()
+    engine.table.return_value.columns = ["_schema_version"]
+    path = tmp_path / "eco.csv"
+    path.write_text("test", encoding="utf-8")
+    digest = bronze.fingerprint(path)
+    query = engine.table.return_value.where.return_value.select.return_value.distinct.return_value
+    query.limit.return_value.collect.side_effect = [[(digest, None)], [(digest, None)], [(digest, 2)]]
+    df.withColumn.return_value = df
+    writer = df.write
+    writer.format.return_value = writer.mode.return_value = writer.option.return_value = writer
+    writer.saveAsTable.side_effect = [RuntimeError("delta"), None]
+    with (patch.object(bronze, "read_snapshot", return_value=df),
+          patch.object(bronze, "check_coverage", return_value=210816),
+          patch.object(bronze, "F"), patch.object(bronze, "_log") as log):
+        with pytest.raises(RuntimeError, match="delta"):
+            bronze.load(engine, "frio_test", "eco2mix", 2024, path, "1")
+        bronze.load(engine, "frio_test", "eco2mix", 2024, path, "2")
+        bronze.load(engine, "frio_test", "eco2mix", 2024, path, "3")
+    assert [call.args[7] for call in log.call_args_list] == ["FAILED", "LOADED", "UNCHANGED"]
+    assert writer.saveAsTable.call_count == 2
 
 
 def test_incomplete_year_cannot_erase_bronze(spark, tmp_path, monkeypatch):

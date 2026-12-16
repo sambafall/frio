@@ -18,4 +18,7 @@ models:
 seeds:
   frio:
     +schema: silver
-    +column_types: {date_locale: date}
+    jours_feries:
+      +column_types: {date_locale: date}
+    sdes_region:
+      +column_types: {code_insee_region: string, annee: int, sdes_mwh: double, lignes_masquees: int}
