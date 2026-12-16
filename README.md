@@ -1,12 +1,12 @@
 # frio — Quand le froid frappe, quelles régions plient ?
 
-Pipeline Spark / Delta Lake qui mesure la **thermosensibilité électrique** des régions françaises
-(MW de consommation en plus par °C en moins) à partir de données ouvertes, avec un **moteur de
-contrôle qualité** et un **miroir PL/pgSQL** du calcul pour comparer les deux approches.
+Frio mesure la **thermosensibilité électrique** des régions françaises à partir des données
+d’ODRÉ et d’Open-Meteo. Le [pipeline Databricks](databricks/README.md) associe Python pour
+l’extraction, PySpark pour Bronze et dbt pour Silver et Gold. Lakeflow Jobs orchestre les tâches.
+Unity Catalog sépare les droits et Power BI peut lire les résultats.
 
-> Statut : squelette fonctionnel. Les transformations et le moteur qualité sont testés
-> (`make test`). L'exécution de bout en bout (ingestion réelle, Delta, MinIO, PostgreSQL) est à
-> valider sur ta machine : voir « Ce qui reste à vérifier ».
+La variante locale sert aux tests, à Streamlit et à la comparaison Spark / PostgreSQL.
+Les commandes Make ci-dessous concernent cette variante.
 
 ## Question
 
@@ -14,6 +14,12 @@ Où et à quel point la consommation d'électricité réagit-elle au froid, et c
 (régions, années, heures, jours ouvrés / week-ends) ?
 
 ## Architecture
+
+[![Architecture Databricks de Frio](databricks/architecture.svg)](databricks/architecture.svg)
+
+[Free Edition](free/README.md) · [Déploiement multi-identités](databricks/README.md) · [Droits Unity Catalog](databricks/governance/bootstrap.sql) · [Power BI](databricks/bi/README.md)
+
+### Variante locale
 
 ```
 ODRÉ éco2mix régional (API)  ─┐                                   ┌─> Streamlit
@@ -38,7 +44,7 @@ gold/hourly ──> PostgreSQL ──> frio.thermosensibilite() (PL/pgSQL) ─�
 - Les chiffres nationaux publiés par RTE (de l'ordre de 2 400 MW/°C) servent de test de cohérence
   et non de vérité : vérifie la valeur exacte et l'année dans leur publication avant de la citer.
 
-## Lancer
+## Lancer en local
 `make install` crée un environnement Python 3.11 (`.venv`) avec [uv](https://docs.astral.sh/uv/) et installe les dépendances.
 Aucune activation n'est nécessaire : les cibles `make` utilisent directement `.venv/bin/python`. 
 
@@ -81,7 +87,7 @@ grande échelle : DPE de l'ADEME, météo par station.
 - [ ] Grid Stress Index (charge résiduelle = conso − éolien − solaire, + imports)
 - [ ] Réconciliation avec SDES (expliquer l'écart de périmètre, ne pas le forcer)
 - [ ] Notebook Databricks Free Edition (même code)
-- [ ] Orchestration (Airflow / Databricks Workflows), monitoring
+- [ ] Valider les jobs Lakeflow et les permissions avec des identités distinctes sur Databricks
 - [ ] Simulateur Streamlit (−X °C, +Y % chauffage électrique)
 
 ## À savoir expliquer en entretien

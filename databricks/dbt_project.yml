@@ -1,0 +1,21 @@
+name: frio
+version: '1.0.0'
+profile: frio
+config-version: 2
+vars:
+  threshold_c: 15
+on-run-end:
+  - "{{ log_quality(results) }}"
+models:
+  frio:
+    +materialized: table
+    +file_format: delta
+    +persist_docs: {relation: true, columns: true}
+    silver:
+      +schema: silver
+    gold:
+      +schema: gold
+seeds:
+  frio:
+    +schema: silver
+    +column_types: {date_locale: date}

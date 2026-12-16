@@ -1,0 +1,85 @@
+# Déploiement personnel indépendant des trois jobs du bundle multi-identités.
+bundle:
+  name: frio-free
+  databricks_cli_version: ">= 0.270.0"
+
+variables:
+  warehouse_id:
+    description: Identifiant du SQL Warehouse du workspace Free Edition
+
+sync:
+  paths:
+    - ../config
+    - ../jobs
+    - ../src/frio
+    - ../databricks
+  exclude:
+    - ../src/frio/pipeline/**
+    - ../src/frio/quality/**
+    - ../src/frio/cli.py
+    - ../src/frio/__main__.py
+    - ../src/frio/spark.py
+    - ../src/frio/transform.py
+    - ../config/quality_rules.yaml
+    - ../databricks/README.md
+    - ../databricks/profiles.yml
+    - ../databricks/architecture.svg
+    - ../databricks/governance/**
+    - ../databricks/bi/**
+
+targets:
+  free:
+    default: true
+
+resources:
+  jobs:
+    frio:
+      name: Frio - Free Edition
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: python
+          spec:
+            environment_version: "4"
+            dependencies: [requests>=2.31, PyYAML>=6.0]
+        - environment_key: dbt
+          spec:
+            environment_version: "4"
+            dependencies: [dbt-databricks==1.13.1, dbt-core==1.12.7]
+      parameters:
+        - {name: year, default: "2024"}
+        - {name: batch_id, default: "2024"}
+      tasks:
+        - task_key: electricite
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/annual.py
+            source: WORKSPACE
+            parameters:
+              - bronze
+              - eco2mix
+              - workspace
+              - "{{job.parameters.batch_id}}"
+              - "{{job.parameters.year}}"
+              - "{{job.parameters.year}}"
+        - task_key: meteo
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/annual.py
+            source: WORKSPACE
+            parameters:
+              - bronze
+              - meteo
+              - workspace
+              - "{{job.parameters.batch_id}}"
+              - "{{job.parameters.year}}"
+              - "{{job.parameters.year}}"
+        - task_key: dbt_build
+          depends_on: [{task_key: electricite}, {task_key: meteo}]
+          environment_key: dbt
+          dbt_task:
+            source: WORKSPACE
+            project_directory: ../databricks
+            catalog: workspace
+            schema: frio
+            warehouse_id: ${var.warehouse_id}
+            commands: ["dbt build --threads 2"]

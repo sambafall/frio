@@ -1,0 +1,67 @@
+version: 2
+models:
+  - name: silver_eco2mix
+    description: "Puissances en MW par région et demi-heure UTC."
+  - name: silver_temperature
+    description: "Température en °C par région et heure UTC."
+  - name: dim_region
+    description: "Dernier libellé ODRÉ connu par région."
+    columns:
+      - name: code_insee_region
+        data_tests: [unique, not_null]
+      - name: libelle_region
+        data_tests: [not_null]
+  - name: dim_date
+    description: "Calendrier civil français avec jours fériés nationaux."
+    columns:
+      - name: date_locale
+        data_tests: [unique, not_null]
+  - name: dim_heure
+    description: "Les 24 heures locales pour la restitution."
+    columns:
+      - name: heure_locale
+        data_tests: [unique, not_null]
+  - name: fct_consommation_horaire
+    description: "Puissances moyennes et météo par région et heure UTC, calendrier de Paris."
+    columns:
+      - name: code_insee_region
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_region')", field: code_insee_region}
+      - name: date_locale
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_locale}
+      - name: heure_locale
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_heure')", field: heure_locale}
+      - name: ts_hour
+        description: "Début de l’heure UTC, distinct même lors du passage à l’heure d’hiver."
+        data_tests: [not_null]
+      - name: conso_mw
+        description: "Moyenne des mesures disponibles sur deux créneaux présents."
+  - name: mart_consommation_regionale
+    description: "Pointe horaire et énergie des heures complètes par jour local et région."
+  - name: mart_production_renouvelable
+    description: "Éolien et solaire observés en MWh par région et jour, avec couverture horaire."
+  - name: mart_thermosensibilite
+    description: "Régression côté froid par région, année locale, type de jour et heure locale."
+    config:
+      meta:
+        owner: frio_dbt
+        classification: public_aggregate
+    columns:
+      - name: gradient_mw_par_degre
+        description: "Pente signée en MW/°C. Une valeur négative indique une hausse en cas de froid."
+      - name: r2
+        description: "Coefficient de détermination, potentiellement indéfini."
+      - name: n_obs
+        description: "Nombre de couples horaires sous le seuil."
+        data_tests: [not_null]
+seeds:
+  - name: jours_feries
+    description: "Jours fériés nationaux français de 2010 à 2030."
+    columns:
+      - name: date_locale
+        data_tests: [unique, not_null]

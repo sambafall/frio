@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" lang="fr" role="img" aria-labelledby="title description">
+  <title id="title">Frio — Architecture des données sur Databricks avec dbt</title>
+  <desc id="description">Lakeflow Jobs orchestre les extractions Python vers un volume Unity Catalog, PySpark pour les deux tables Bronze, puis dbt pour Silver, les dimensions, le fait horaire et trois marts Gold destinés à Power BI. Streamlit et PostgreSQL restent sur la branche locale.</desc>
+  <defs>
+    <style>
+      svg { fill: #142e43 }
+      text { font-family: "Segoe UI", "DejaVu Sans", sans-serif }
+      .title { font-size: 34px; font-weight: 700 }
+      .heading { font-size: 23px; font-weight: 700 }
+      .label { font-size: 19px; font-weight: 600 }
+      .caption { font-size: 17px; fill: #425c70 }
+      .small { font-size: 15px; fill: #4a6374 }
+      .mono { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 17px }
+      .key { font-size: 15px; font-weight: 700; letter-spacing: 1.5px }
+      .line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+      .flow { stroke: #466277; marker-end: url(#arrow) }
+      .power { stroke: #b7550c; marker-end: url(#orange) }
+      .weather { stroke: #147597; marker-end: url(#blue) }
+      .box { fill: #fff; stroke: #c9d6df; stroke-width: 1.4 }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M1 1L9 5 1 9" fill="none" stroke="#466277" stroke-width="1.7"/>
+    </marker>
+    <marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M1 1L9 5 1 9" fill="none" stroke="#b7550c" stroke-width="1.7"/>
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M1 1L9 5 1 9" fill="none" stroke="#147597" stroke-width="1.7"/>
+    </marker>
+    <g id="bolt" class="line" stroke="#b7550c"><path d="M17 0L2 17H12L10 29 26 11H15Z" fill="#ffead2"/></g>
+    <g id="thermometer" class="line" stroke="#147597">
+      <path d="M7 16V4a5 5 0 0 1 10 0v12a8 8 0 1 1-10 0Z" fill="#def3fc"/>
+      <path d="M12 9V23M22 4h4m-4 6h3"/><circle cx="12" cy="22" r="2" fill="#147597"/>
+    </g>
+    <g id="grid" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect width="25" height="21" rx="3"/><path d="M0 7h25M0 14h25M9 7v14"/>
+    </g>
+  </defs>
+  <rect width="1500" height="900" fill="#fff"/>
+  <text x="40" y="58" class="title">Frio</text>
+  <path d="M125 29v34" stroke="#bbcbd5" stroke-width="2"/>
+  <text x="149" y="57" class="title" style="font-weight:400">Thermosensibilité électrique des régions françaises</text>
+  <text x="1460" y="53" text-anchor="end" class="key" style="fill:#476378">ARCHITECTURE DES DONNÉES</text>
+
+  <!-- Collecte et branche locale -->
+  <text x="40" y="132" class="heading">Sources ouvertes</text>
+  <use href="#bolt" x="41" y="170"/>
+  <text x="82" y="184" class="label">ODRÉ · éco2mix</text>
+  <text x="82" y="211" class="caption">Électricité · 30 min</text>
+  <use href="#thermometer" x="42" y="243"/>
+  <text x="82" y="258" class="label">Open-Meteo</text>
+  <text x="82" y="285" class="caption">Température · 1 h</text>
+  <path d="M45 301v7h242v-7M166 308v36" class="line flow"/>
+  <rect x="40" y="353" width="252" height="112" rx="12" class="box"/>
+  <g transform="translate(60 382)" class="line" stroke="#466277">
+    <path d="M0 0h24l10 10v35H0ZM24 0v11h10M6 19h22M6 27h22M6 35h22M14 19v16"/>
+  </g>
+  <text x="109" y="389" class="label">CSV annuels</text>
+  <text x="109" y="417" class="mono">API REST</text>
+  <text x="109" y="442" class="small">Extraction Python</text>
+  <path d="M166 466v49" class="line flow"/>
+  <rect x="40" y="525" width="252" height="143" rx="12" fill="#f7f9fa" stroke="#b6c7d2" stroke-dasharray="6 4"/>
+  <text x="59" y="556" class="key">VARIANTE LOCALE</text>
+  <text x="59" y="585" class="label">PySpark + Delta</text>
+  <path d="M63 599v42h13M63 612h13" stroke="#92a9b8" fill="none" stroke-width="2"/>
+  <text x="85" y="618" class="caption">Streamlit</text>
+  <text x="85" y="647" class="caption">PostgreSQL</text>
+
+  <!-- Catalogue et transformations -->
+  <rect x="328" y="95" width="1132" height="590" rx="20" fill="#f1f6fa" stroke="#c3d5e0" stroke-width="1.4"/>
+  <g class="line" stroke="#da412d" transform="translate(355 116)">
+    <path d="M0 7L15 0 30 7 15 14ZM0 13l15 7 15-7M0 19l15 7 15-7"/>
+  </g>
+  <text x="399" y="138" class="heading">Databricks</text>
+  <text x="563" y="137" class="caption">Unity Catalog · frio_dev</text>
+  <text x="1430" y="137" text-anchor="end" class="label">Lakeflow Jobs   ·   Tables Delta   ·   SQL Warehouse</text>
+  <path d="M355 164H1433" stroke="#c7d8e1"/>
+  <g class="heading">
+    <text x="361" y="211">Volume</text>
+    <text x="609" y="211" style="fill:#90491d">Bronze · PySpark</text>
+    <text x="866" y="211" style="fill:#47637d">Silver · dbt</text>
+    <text x="1177" y="211" style="fill:#856412">Gold · dbt</text>
+  </g>
+  <g class="mono" style="fill:#425c70">
+    <text x="361" y="240">frio_raw.landing</text>
+    <text x="609" y="240">frio_bronze</text>
+    <text x="866" y="240">frio_silver</text>
+    <text x="1177" y="240">frio_gold</text>
+  </g>
+  <path d="M293 408H351" class="line flow"/>
+  <path d="M361 292a94 21 0 0 1 188 0v183a94 21 0 0 1-188 0Z" class="box"/>
+  <ellipse cx="455" cy="292" rx="94" ry="21" fill="#e1ecf3" stroke="#b5c9d7" stroke-width="1.4"/>
+  <use href="#bolt" x="380" y="326"/>
+  <text x="419" y="347" class="mono">eco2mix/</text>
+  <path d="M361 387a94 21 0 0 0 188 0" fill="none" stroke="#c6d6df"/>
+  <use href="#thermometer" x="380" y="435"/>
+  <text x="419" y="457" class="mono">meteo/</text>
+  <text x="455" y="524" text-anchor="middle" class="caption">Dépôt automatique</text>
+
+  <!-- Deux lignages distincts jusqu’à la jointure horaire -->
+  <path d="M556 340H598" class="line power"/>
+  <path d="M819 340H855" class="line power"/>
+  <path d="M556 450H598" class="line weather"/>
+  <path d="M819 450H855" class="line weather"/>
+  <rect x="609" y="295" width="202" height="90" rx="10" class="box"/>
+  <rect x="609" y="405" width="202" height="90" rx="10" class="box"/>
+  <rect x="866" y="295" width="236" height="90" rx="10" class="box"/>
+  <rect x="866" y="405" width="236" height="90" rx="10" class="box"/>
+  <g color="#b7550c"><use href="#grid" x="626" y="311"/><use href="#grid" x="883" y="311"/></g>
+  <g color="#147597"><use href="#grid" x="626" y="421"/><use href="#grid" x="883" y="421"/></g>
+  <g class="mono">
+    <text x="626" y="363">eco2mix</text>
+    <text x="626" y="473">meteo</text>
+    <text x="883" y="363">silver_eco2mix</text>
+    <text x="883" y="473">silver_temperature</text>
+  </g>
+  <text x="609" y="524" class="caption">Reprise par année</text>
+  <text x="866" y="524" class="caption">UTC et dédoublonnage</text>
+  <rect x="866" y="558" width="236" height="96" rx="10" fill="#fbfdff" stroke="#95acbd" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text x="883" y="586" class="key">CALENDRIER DBT</text>
+  <text x="883" y="613" class="mono" style="font-size:15px">jours_feries → dim_date</text>
+  <text x="883" y="638" class="small">France · 2010 à 2030</text>
+  <path d="M1110 340H1166" class="line power"/>
+  <path d="M1110 450H1126V374H1166" class="line weather"/>
+  <path d="M1110 605H1147V533H1166" class="line flow"/>
+  <rect x="1177" y="295" width="254" height="145" rx="10" class="box"/>
+  <text x="1195" y="330" class="label">Fait horaire</text>
+  <text x="1195" y="360" class="caption">Électricité et météo</text>
+  <text x="1195" y="387" class="caption">par région et heure UTC</text>
+  <text x="1195" y="418" class="small">Dimensions région, date, heure</text>
+  <path d="M1304 448v44" class="line flow"/>
+  <rect x="1177" y="502" width="254" height="152" rx="10" fill="#e3f5ef" stroke="#80b7a5" stroke-width="1.4"/>
+  <text x="1195" y="535" class="label" style="fill:#11594c">3 marts pour Power BI</text>
+  <text x="1195" y="566" class="caption">Thermosensibilité</text>
+  <text x="1195" y="596" class="caption">Consommation régionale</text>
+  <text x="1195" y="626" class="caption">Éolien et solaire</text>
+
+  <!-- Qualité et habilitations prévues -->
+  <path d="M361 559h450" stroke="#c7d8e1"/>
+  <g class="line" stroke="#176658"><circle cx="376" cy="592" r="13"/><path d="M370 592l4 4 8-9"/></g>
+  <text x="402" y="599" class="label">Suivi des traitements · 21 tests dbt</text>
+  <text x="361" y="628" class="caption">Journal des chargements, quarantaine des</text>
+  <text x="361" y="651" class="caption">fichiers rejetés et résultats des tests.</text>
+  <rect x="40" y="719" width="1420" height="148" rx="16" fill="#152f43"/>
+  <g class="line" stroke="#87dfc6" transform="translate(69 748)">
+    <path d="M0 5L13 0 26 5v10q0 12-13 18Q0 27 0 15ZM7 15l4 4 8-9"/>
+  </g>
+  <text x="68" y="816" class="heading" style="fill:#fff">Unity Catalog</text>
+  <text x="68" y="843" class="caption" style="fill:#c5dbe8">Accès prévus</text>
+  <path d="M270 747v91M510 747v91M750 747v91M990 747v91M1230 747v91" stroke="#446175"/>
+  <g class="mono" style="fill:#96ecd1;font-size:17px;font-weight:700">
+    <text x="293" y="769">frio_dev_ingest</text>
+    <text x="533" y="769">frio_dev_spark</text>
+    <text x="773" y="769">frio_dev_dbt</text>
+    <text x="1013" y="769">frio_dev_analysts</text>
+    <text x="1253" y="769">frio_dev_ops</text>
+  </g>
+  <g style="fill:#f4f9fc;font-size:18px">
+    <text x="293" y="805">Lecture et écriture</text>
+    <text x="293" y="831">du volume</text>
+    <text x="533" y="805">Lecture du volume</text>
+    <text x="533" y="831">Écriture de Bronze</text>
+    <text x="773" y="805">Lecture de Bronze</text>
+    <text x="773" y="831">Écriture Silver et Gold</text>
+    <text x="1013" y="805">Lecture seule</text>
+    <text x="1013" y="831">du schéma Gold</text>
+    <text x="1253" y="805">Lecture des journaux</text>
+    <text x="1253" y="831">et des résultats</text>
+  </g>
+</svg>

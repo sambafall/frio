@@ -6,11 +6,21 @@ import datetime as dt
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from frio import config
 
 ODRE_BASE = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets"
 METEO_URL = "https://archive-api.open-meteo.com/v1/archive"
+
+
+def api_session() -> requests.Session:
+    session = requests.Session()
+    retry = Retry(total=4, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504),
+                  allowed_methods={"GET"})
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
 
 
 class Extractor:
@@ -19,7 +29,7 @@ class Extractor:
     def __init__(self, out_dir: Path, session: requests.Session | None = None):
         self.out_dir = Path(out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.http = session or requests.Session()
+        self.http = session or api_session()
 
     def _needs_refresh(self, path: Path, year: int) -> bool:
         return (not path.exists()) or year >= dt.date.today().year
@@ -77,7 +87,7 @@ class MeteoExtractor(Extractor):
                 r = self.http.get(METEO_URL, params=params, timeout=120)
                 r.raise_for_status()
                 h = r.json()["hourly"]
-                for t, v in zip(h["time"], h["temperature_2m"]):
+                for t, v in zip(h["time"], h["temperature_2m"], strict=True):
                     w.writerow([reg["code"], t, "" if v is None else v])
         tmp.replace(path)
         return path

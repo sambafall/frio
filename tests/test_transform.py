@@ -38,8 +38,8 @@ def test_hourly_keeps_only_complete_hours(spark):
 def test_calendar_local_hour_and_day_type(spark):
     # 2024-07-14 (férié, dimanche) 10:00 UTC = 12:00 Paris (été) ; 2024-01-10 (mercredi) 08:00 UTC = 09:00
     df = spark.createDataFrame(
-    [("84", dt.datetime(2024, 7, 14, 10, 0, tzinfo=dt.timezone.utc)),
-     ("84", dt.datetime(2024, 1, 10, 8, 0, tzinfo=dt.timezone.utc))],
+    [("84", dt.datetime(2024, 7, 14, 10, 0, tzinfo=dt.UTC)),
+     ("84", dt.datetime(2024, 1, 10, 8, 0, tzinfo=dt.UTC))],
     "code_insee_region string, ts_hour timestamp",
     )
     out = transform.add_calendar(df, transform.french_holidays(spark, range(2024, 2025)))

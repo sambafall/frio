@@ -8,3 +8,11 @@ metastore_db/
 derby.log
 ruff_cache/
 Notes.md
+.venv-dbt/
+.venv-tools/
+.databricks/
+.ruff_cache/
+databricks/target/
+databricks/logs/
+databricks/.user.yml
+databricks/dbt_packages/

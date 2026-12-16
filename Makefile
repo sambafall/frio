@@ -33,7 +33,7 @@ gold:     ; $(PY) -m frio gold
 all: ingest bronze silver quality gold
 
 test:     ; $(PY) -m pytest -q
-lint:     ; $(PY) -m ruff check src tests scripts app
+lint:     ; $(PY) -m ruff check src tests scripts app jobs
 app:      ; $(PY) -m streamlit run app/streamlit_app.py
 
 up:       ; docker compose up -d

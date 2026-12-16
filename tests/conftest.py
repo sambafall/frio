@@ -5,7 +5,8 @@ import pytest
 from pyspark.sql import SparkSession
 
 os.environ["TZ"] = "UTC"
-time.tzset()
+if hasattr(time, "tzset"):
+    time.tzset()
 
 
 @pytest.fixture(scope="session")

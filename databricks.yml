@@ -1,0 +1,44 @@
+bundle:
+  name: frio
+  databricks_cli_version: ">= 0.270.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    description: Identifiant du SQL Warehouse Pro ou serverless
+  ingest_sp:
+    description: Application ID du principal d’extraction
+  spark_sp:
+    description: Application ID du principal PySpark
+  dbt_sp:
+    description: Application ID du principal dbt
+  schedule_status:
+    default: PAUSED
+  alert_email:
+    description: Adresse de notification en cas d'échec
+
+workspace:
+  root_path: /Workspace/Frio/${bundle.target}/.bundle/${bundle.name}
+
+sync:
+  paths:
+    - jobs
+    - config
+    - src/frio
+    - databricks
+  exclude:
+    - databricks/profiles.yml
+    - databricks/governance/**
+    - databricks/bi/**
+    - databricks/architecture.svg
+
+targets:
+  dev:
+    default: true
+  test: {}
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Frio/prod/.bundle/${bundle.name}

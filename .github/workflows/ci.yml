@@ -1,5 +1,7 @@
 name: ci
-on: [push, pull_request]
+on: [push, pull_request, workflow_call]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -10,5 +12,18 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip}
       - run: pip install -r requirements.txt
-      - run: make lint
-      - run: make test
+      - run: ruff check src tests scripts app jobs
+      - run: python -m pytest -q
+  dbt:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: example.invalid
+      DATABRICKS_HTTP_PATH: /sql/1.0/warehouses/0000000000000000
+      DBT_ENV_SECRET_DATABRICKS_TOKEN: offline
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r databricks/requirements.txt
+      - run: dbt parse --profiles-dir databricks --project-dir databricks --no-partial-parse

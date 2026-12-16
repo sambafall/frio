@@ -34,7 +34,7 @@ class Validator:
 
 def write_report(reports: dict[str, list[RuleResult]], out: Path) -> dict:
     payload = {
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "datasets": {k: [r.to_dict() for r in v] for k, v in reports.items()},
     }
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: bronze
+    database: "{{ target.catalog }}"
+    schema: frio_bronze
+    description: "Instantanés annuels publiés par PySpark après validation technique."
+    tables:
+      - name: eco2mix
+        description: "ODRÉ régional définitif, demi-heures UTC et provenance."
+      - name: meteo
+        description: "Open-Meteo au chef-lieu, heures UTC et provenance."
