@@ -8,7 +8,7 @@ Le [bundle](../databricks.yml) déploie trois [jobs Lakeflow](../resources/pipel
 | --- | --- | --- |
 | Python | Deux extractions parallèles, avec nouvelles tentatives sur les erreurs HTTP transitoires | CSV par source, exécution et année dans `frio_raw.landing` |
 | PySpark | Deux chargements parallèles, contrôle des en-têtes et de la couverture, empreinte SHA-256 | Tables Delta `frio_bronze.eco2mix` et `frio_bronze.meteo` |
-| dbt | Un `dbt build` sur SQL Warehouse, puis génération de la documentation | Deux modèles Silver, le calendrier de référence et sept modèles Gold |
+| dbt | Un `dbt build` sur SQL Warehouse, puis génération de la documentation | Deux modèles Silver, les référentiels des jours fériés et du SDES, dix modèles Gold |
 | Power BI | [Fonction Power Query et mesures DAX](bi/README.md) | Lecture de Gold, actualisation à configurer dans Power BI |
 
 Le pipeline local réutilise les extracteurs pour les tests, Streamlit et la réconciliation PostgreSQL. Il n’est pas appelé par les jobs.
@@ -30,6 +30,9 @@ Les [sources dbt](models/sources.yml) pointent vers Bronze. Silver traite les ty
 | `mart_thermosensibilite` | Pente signée en MW/°C, R² et effectif par région, année locale, type de jour et heure. Seuls les couples disponibles sous 15 °C sont retenus. |
 | `mart_consommation_regionale` | Vue par région et jour local avec pointe de puissance et énergie des heures complètes |
 | `mart_production_renouvelable` | Vue par région et jour local avec éolien, solaire et nombre d’heures couvertes par filière |
+| `mart_mix_energetique` | Énergie annuelle par filière, pompage, échanges physiques et couverture horaire |
+| `mart_grid_stress_index` | Rang historique de la charge résiduelle par région et heure UTC |
+| `mart_reconciliation_sdes` | Comparaison annuelle avec les consommations régionales publiées par le SDES |
 
 Les journées locales ont parfois 23 ou 25 heures. Une extraction par année UTC peut produire quelques observations de janvier de l’année locale suivante. Filtrer les groupes à faible effectif avant interprétation. L’exemple Power BI exige 30 observations. Le seuil de froid est réglable dans [dbt_project.yml](dbt_project.yml). Le calendrier couvre 2010 à 2030, ce qui borne les années UTC acceptées à 2010–2029.
 
