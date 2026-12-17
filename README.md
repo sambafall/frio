@@ -1,8 +1,14 @@
-# Frio — Thermosensibilité électrique des régions françaises
+# Frio | Thermosensibilité électrique des régions françaises
 
-Frio estime la variation de la demande électrique associée à une baisse de température dans les **12 régions de France métropolitaine continentale**. Le projet croise les mesures de consommation et de production d’ODRÉ avec les températures horaires d’Open-Meteo. Les données du SDES fournissent une référence annuelle indépendante.
+Frio estime comment la demande d’électricité varie avec la température dans les **12 régions de France métropolitaine continentale**. Le projet croise les données de consommation et de production d’ODRÉ avec les températures horaires d’Open-Meteo, puis compare les volumes annuels aux données du Service des données et études statistiques (SDES).
 
-En Auvergne-Rhône-Alpes, les jours ouvrés de 2024 à 18 h, **une baisse de 1 °C sous le seuil de 15 °C est associée à une hausse moyenne de 211 MW**. Cette estimation issue du calcul local repose sur 118 observations (R² = 0,78). Elle décrit la relation observée pour ce créneau, sans isoler l’effet causal du chauffage.
+Le pipeline déployé sur **Databricks Free Edition** utilise **PySpark** pour charger les données dans Delta Lake et **dbt** pour construire et tester les modèles analytiques.
+
+| Période étudiée | Observations horaires régionales | Tests dbt réussis | Fichiers rejoués sans réécriture |
+| --- | --- | --- | --- |
+| 2019 à 2024 | 631 224 | 23 sur 23 | 12 sur 12 |
+
+En Auvergne-Rhône-Alpes, les jours ouvrés de 2024 à 18 h, la demande moyenne augmente de **211 MW par degré de baisse** sous 15 °C. Cette estimation locale repose sur 118 observations (R² = 0,78). Elle décrit une association statistique sans isoler l’effet du chauffage.
 
 [Notebook SQL](free/Explorer.sql) · [Dashboard Databricks AI/BI](free/Frio.lvdash.json) · [Méthode et limites](databricks/energie.md) · [Déploiement](databricks/README.md)
 
@@ -23,14 +29,14 @@ En Auvergne-Rhône-Alpes, les jours ouvrés de 2024 à 18 h, **une baisse de 1 �
 
 **Lakeflow Jobs** orchestre les traitements. **Unity Catalog** organise les fichiers, les tables Delta et les journaux dans des schémas distincts. Le schéma illustre le déploiement multi-identités et trois exemples de restitution Power BI.
 
-1. **Extraction Python** — les API éco2mix et Open-Meteo alimentent un volume de fichiers CSV annuels. Sur Free Edition, l’extraction s’effectue localement avant le transfert dans le volume. Le référentiel SDES est préparé séparément par [un script d’agrégation](scripts/sdes.py) et versionné dans le dépôt.
-2. **Bronze avec PySpark** — les traitements contrôlent les en-têtes et la couverture régionale, calculent une empreinte SHA-256 et enregistrent la provenance. À fichier et schéma inchangés, le chargement est ignoré. Une correction remplace uniquement l’année concernée avec `replaceWhere`.
-3. **Silver et Gold avec dbt** — le SQL Warehouse exécute le typage, le dédoublonnage, l’agrégation horaire, la jointure météo et les calculs métier. Les modèles sont reconstruits à chaque exécution, notamment pour recalculer les percentiles sur tout l’historique.
-4. **Restitution** — le notebook SQL et le dashboard AI/BI interrogent les tables Gold. Le [connecteur Power Query et les mesures DAX](databricks/bi/README.md) permettent leur exploitation dans Power BI.
+| Étape | Traitement |
+| --- | --- |
+| Extraction avec Python | Les API éco2mix et Open-Meteo fournissent les données annuelles. Sur Free Edition, Python génère les CSV localement avant leur transfert dans un volume Unity Catalog. Un [script dédié](scripts/sdes.py) agrège le référentiel SDES versionné dans le dépôt. |
+| Bronze avec PySpark | PySpark contrôle les en-têtes et la couverture régionale, calcule une empreinte SHA-256 et conserve la provenance des fichiers. Si le fichier et son schéma sont inchangés, le chargement est ignoré. En cas de correction, `replaceWhere` remplace uniquement l’année concernée. |
+| Silver et Gold avec dbt | Le SQL Warehouse exécute le typage, le dédoublonnage, l’agrégation horaire et la jointure avec la météo. dbt reconstruit les modèles à chaque exécution pour recalculer les percentiles sur tout l’historique. |
+| Restitution | Le notebook SQL et le tableau de bord Databricks AI/BI interrogent les tables Gold. Le [connecteur Power Query et les mesures DAX](databricks/bi/README.md) permettent de les exploiter dans Power BI. |
 
-## Couverture et qualité des données
-
-Le traitement **2019–2024** exécuté sur Databricks Free Edition a produit **631 224 observations horaires régionales** avec une température et un indice de charge résiduelle. Les 23 tests dbt ont réussi. Lors du rejeu, les 12 fichiers annuels ont été reconnus comme inchangés, sans réécriture en Bronze.
+## Qualité et gouvernance
 
 Les mesures éco2mix contiennent des doublons au printemps et une heure manquante par région lors du passage à l’heure d’hiver. Les calculs utilisent des instants UTC distincts. Le calendrier métier suit le fuseau `Europe/Paris`. Les heures absentes restent visibles dans les indicateurs de couverture.
 
@@ -38,9 +44,17 @@ Les [journaux d’exploitation](free/checks.sql) permettent de suivre les charge
 
 ## Méthode et limites
 
-- **Température** — une régression linéaire estime la pente de la consommation en fonction de la température sous 15 °C. Une pente négative traduit une hausse de la demande lorsque la température baisse. Un seul point météo par région, situé au chef-lieu, limite la représentativité géographique.
-- **Charge résiduelle** — la consommation horaire diminuée de la production éolienne et solaire est classée par région. Les échanges physiques sont présentés séparément. L’indice expérimental mesure la rareté historique d’un niveau de charge. Il ne permet pas de déduire un risque de saturation du réseau.
-- **Comparaison annuelle** — le calcul accepte au maximum une heure manquante par an, sans imputation. Il exige la présence d’Enedis et de RTE dans le référentiel régional et exclut les données masquées. Sur les 72 couples région–année, 26 permettent une comparaison, dont les 12 régions en 2023 et en 2024. Les [écarts de périmètre](databricks/energie.md) limitent l’interprétation des résultats.
+### Sensibilité au froid
+
+Une régression linéaire estime la variation de la demande par degré sous 15 °C. Le calcul distingue les régions, les années, les heures locales et les types de jour. La température du chef-lieu représente toute la région, ce qui limite la précision géographique.
+
+### Charge résiduelle
+
+Frio soustrait la production éolienne et solaire de la consommation horaire, puis classe le résultat dans l’historique de chaque région. Les échanges physiques figurent à part. Un indice de 95 indique une charge résiduelle élevée pour la région. Il ne permet pas de conclure à une saturation du réseau.
+
+### Comparaison avec le SDES
+
+Le rapprochement annuel tolère une heure manquante par région, sans estimer la valeur absente. Il exige la présence d’Enedis et de RTE dans le référentiel régional et exclut les données masquées. Sur 72 combinaisons de région et d’année, **26 permettent une comparaison**, dont les 12 régions en 2023 et en 2024. Les [écarts de périmètre](databricks/energie.md) limitent l’interprétation des résultats.
 
 ## Déploiement et exécution
 
